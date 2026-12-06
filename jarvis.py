@@ -71,19 +71,35 @@ processed_updates = set()
 
 def telegram(method, data=None):
     payload = urllib.parse.urlencode(data or {}).encode()
-    req = urllib.request.Request(API + method, data=payload)
+    req = urllib.request.Request(
+        API + method,
+        data=payload,
+        headers={"Content-Type": "application/x-www-form-urlencoded"}
+    )
 
     print("JARVIS: Sending Telegram API request:", method, flush=True)
 
-    with urllib.request.urlopen(req, timeout=30) as response:
-        result = json.loads(response.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            result = json.loads(response.read().decode())
 
-    print("JARVIS: Telegram API response received:", result.get("ok"), flush=True)
+        print(
+            "JARVIS: Telegram API response received:",
+            result.get("ok"),
+            flush=True
+        )
 
-    if not result.get("ok"):
-        raise RuntimeError(result.get("description", "Telegram request failed"))
+        if not result.get("ok"):
+            raise RuntimeError(
+                result.get("description", "Telegram request failed")
+            )
 
-    return result
+        return result
+
+    except Exception as error:
+        print("JARVIS TELEGRAM ERROR:", repr(error), flush=True)
+        raise
+
 
 def send_message(message, chat_id=None):
     chat_id = chat_id or CHAT_ID
