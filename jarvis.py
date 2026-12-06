@@ -709,6 +709,7 @@ def process_update_background(update):
         except Exception as send_error:
             print("Telegram reply error:", repr(send_error), flush=True)
 
+
 @app.route("/telegram-webhook", methods=["POST"])
 def telegram_webhook():
     print("JARVIS DEBUG: Webhook request received.", flush=True)
@@ -738,14 +739,11 @@ def telegram_webhook():
             processed_updates.clear()
             processed_updates.add(update_id)
 
-    print("JARVIS DEBUG: Starting background processing.", flush=True)
+    print("JARVIS DEBUG: Starting process_update.", flush=True)
 
-    thread = threading.Thread(
-        target=process_update_background,
-        args=(update,),
-        daemon=True
-    )
-    thread.start()
+    process_update(update)
+
+    print("JARVIS DEBUG: process_update completed.", flush=True)
 
     return jsonify({"ok": True})
 
