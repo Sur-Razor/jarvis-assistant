@@ -4,6 +4,7 @@ import json
 import csv
 import io
 import zipfile
+import threading
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -676,7 +677,21 @@ def health():
         "assistant": "JARVIS"
     })
 
+def process_update_background(update):
+    try:
+        print("JARVIS DEBUG: Background processing started.", flush=True)
+        process_update(update)
+        print("JARVIS DEBUG: Background processing completed.", flush=True)
 
+    except Exception as error:
+        print("Update processing error:", repr(error), flush=True)
+
+        try:
+            send_message(
+                "I encountered an error processing that request. Please try again."
+            )
+        except Exception as send_error:
+            print("Telegram reply error:", repr(send_error), flush=True)
 
 @app.route("/telegram-webhook", methods=["POST"])
 def telegram_webhook():
@@ -707,21 +722,14 @@ def telegram_webhook():
             processed_updates.clear()
             processed_updates.add(update_id)
 
-    print("JARVIS DEBUG: Starting process_update.", flush=True)
+    print("JARVIS DEBUG: Starting background processing.", flush=True)
 
-    try:
-        process_update(update)
-        print("JARVIS DEBUG: process_update completed.", flush=True)
-
-    except Exception as error:
-        print("Update processing error:", repr(error), flush=True)
-
-        try:
-            send_message(
-                "I encountered an error processing that request. Please try again."
-            )
-        except Exception as send_error:
-            print("Telegram reply error:", repr(send_error), flush=True)
+    thread = threading.Thread(
+        target=process_update_background,
+        args=(update,),
+        daemon=True
+    )
+    thread.start()
 
     return jsonify({"ok": True})
 
