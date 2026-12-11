@@ -694,49 +694,6 @@ def get_youtube_analytics_report():
     except Exception as error:
         return f"YouTube Analytics error: {str(error)}"
 
-@app.route("/net-test", methods=["GET"])
-def net_test():
-    import time
-    results = []
-
-    def step(name, func):
-        outcome = {}
-
-        def run():
-            started = time.time()
-            try:
-                outcome["value"] = func()
-                outcome["time"] = time.time() - started
-            except Exception as error:
-                outcome["error"] = repr(error)
-
-        worker = threading.Thread(target=run, daemon=True)
-        worker.start()
-        worker.join(15)
-
-        if worker.is_alive():
-            results.append(f"{name}: STUCK (no answer after 15 seconds)")
-        elif "error" in outcome:
-            results.append(f"{name}: FAILED {outcome['error']}")
-        else:
-            results.append(f"{name}: OK in {outcome['time']:.1f}s ({outcome['value']})")
-
-    step("1. DNS lookup", lambda: socket.gethostbyname("api.telegram.org"))
-
-    def connect():
-        s = socket.create_connection(("api.telegram.org", 443), timeout=8)
-        s.close()
-        return "connected"
-
-    step("2. Connect to Telegram", connect)
-
-    def fetch():
-        with urllib.request.urlopen("https://api.telegram.org/", timeout=8) as r:
-            return r.status
-
-    step("3. HTTPS request", fetch)
-
-    return "<br>".join(results)
 
 @app.route("/", methods=["GET"])
 def health():
@@ -799,14 +756,6 @@ def telegram_webhook():
 
     return jsonify({"ok": True})
 
-@app.route("/send-test", methods=["GET"])
-def send_test():
-    try:
-        send_message("Test message from the server.")
-        return "Sent OK"
-    except Exception as error:
-        print("SEND TEST ERROR:", repr(error), flush=True)
-        return "Error: " + repr(error), 500
 
 @app.route("/telegram-test", methods=["GET"])
 def telegram_test():
