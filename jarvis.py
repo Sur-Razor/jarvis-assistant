@@ -78,18 +78,17 @@ processed_updates = set()
 
 
 def telegram(method, data=None):
-    payload = urllib.parse.urlencode(data or {}).encode()
-    req = urllib.request.Request(
-        API + method,
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
+    import requests
 
     print("JARVIS: Sending Telegram API request:", method, flush=True)
 
     try:
-        with urllib.request.urlopen(req, timeout=10) as response:
-            result = json.loads(response.read().decode())
+        response = requests.post(
+            API + method,
+            data=data or {},
+            timeout=(5, 15)
+        )
+        result = response.json()
 
         print(
             "JARVIS: Telegram API response received:",
