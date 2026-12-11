@@ -525,6 +525,7 @@ def process_update(update):
     chat_id = str(chat.get("id", ""))
 
     if chat_id != CHAT_ID:
+        print(f"Ignored chat {chat_id!r}, expected {CHAT_ID!r}", flush=True)
         return
 
     user_text = (message.get("text") or "").strip()
@@ -739,11 +740,11 @@ def telegram_webhook():
             processed_updates.clear()
             processed_updates.add(update_id)
 
-    print("JARVIS DEBUG: Starting process_update.", flush=True)
-
-    process_update(update)
-
-    print("JARVIS DEBUG: process_update completed.", flush=True)
+    threading.Thread(
+        target=process_update_background,
+        args=(update,),
+        daemon=True
+    ).start()
 
     return jsonify({"ok": True})
 
