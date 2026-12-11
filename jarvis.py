@@ -747,6 +747,26 @@ def telegram_webhook():
 
     return jsonify({"ok": True})
 
+@app.route("/telegram-test", methods=["GET"])
+def telegram_test():
+    try:
+        req = urllib.request.Request(
+            "https://api.telegram.org/",
+            method="GET"
+        )
+
+        with urllib.request.urlopen(req, timeout=10) as response:
+            return jsonify({
+                "connection": "success",
+                "status": response.status
+            })
+
+    except Exception as error:
+        print("TELEGRAM CONNECTION TEST:", repr(error), flush=True)
+        return jsonify({
+            "connection": "failed",
+            "error": repr(error)
+        }), 500
 
 @app.route("/voice-chat", methods=["POST"])
 def voice_chat():
