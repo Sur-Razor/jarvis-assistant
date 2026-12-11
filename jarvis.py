@@ -748,6 +748,15 @@ def telegram_webhook():
 
     return jsonify({"ok": True})
 
+@app.route("/send-test", methods=["GET"])
+def send_test():
+    try:
+        send_message("Test message from the server.")
+        return "Sent OK"
+    except Exception as error:
+        print("SEND TEST ERROR:", repr(error), flush=True)
+        return "Error: " + repr(error), 500
+
 @app.route("/telegram-test", methods=["GET"])
 def telegram_test():
     try:
