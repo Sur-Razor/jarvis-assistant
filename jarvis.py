@@ -440,6 +440,8 @@ def handle_document(message):
 
 
 def ask_jarvis(question, chat_id):
+    import requests
+
     system_prompt = (
         "You are JARVIS, a personal AI assistant. "
         "Your personality is formal, composed, intelligent, and professional. "
@@ -473,24 +475,31 @@ def ask_jarvis(question, chat_id):
     payload = {
         "model": GROQ_MODEL,
         "messages": messages,
-        "max_completion_tokens": 500
+        "max_completion_tokens": 1500,
+        "reasoning_effort": "low"
     }
 
-    req = urllib.request.Request(
-        GROQ_API,
-        data=json.dumps(payload).encode(),
-        headers={
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": "JARVIS/1.0"
-        },
-        method="POST"
-    )
-
     try:
-        with urllib.request.urlopen(req, timeout=90) as response:
-            result = json.loads(response.read().decode())
+        response = requests.post(
+            GROQ_API,
+            json=payload,
+            headers={
+                "Authorization": f"Bearer {GROQ_API_KEY}",
+                "User-Agent": "JARVIS/1.0"
+            },
+            timeout=(5, 60)
+        )
+
+        if response.status_code != 200:
+            print("Groq API error:", response.status_code,
+                  response.text[:1500], flush=True)
+
+            if response.status_code == 429:
+                return "My AI service has reached its current usage limit. Please try again shortly."
+
+            return "I encountered a problem with my AI service. Please try again."
+
+        result = response.json()
 
         answer = (
             result.get("choices", [{}])[0]
@@ -511,17 +520,8 @@ def ask_jarvis(question, chat_id):
 
         return answer[:3900]
 
-    except urllib.error.HTTPError as error:
-        details = error.read().decode(errors="replace")
-        print("Groq API error:", error.code, details[:1500])
-
-        if error.code == 429:
-            return "My AI service has reached its current usage limit. Please try again shortly."
-
-        return "I encountered a problem with my AI service. Please try again."
-
     except Exception as error:
-        print("AI error:", str(error))
+        print("AI error:", repr(error), flush=True)
         return "I couldn't process that request. Please try again."
 
 
